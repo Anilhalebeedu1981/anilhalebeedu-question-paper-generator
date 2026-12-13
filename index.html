@@ -365,14 +365,9 @@ async function loadQuestions() {
       counts[classifyQuestion(q)]++;
     });
 
-    status.innerHTML =
-      "ಯಶಸ್ವಿಯಾಗಿ " + allQuestions.length +
-      " ಪ್ರಶ್ನೆಗಳು ಲೋಡ್ ಆಗಿವೆ.<br>" +
-      "MCQ: " + counts.mcq +
-      " | ಖಾಲಿ ಸ್ಥಳ: " + counts.fill +
-      " | ಒಂದು ವಾಕ್ಯ: " + counts.one +
-      " | ಎರಡು–ಮೂರು ವಾಕ್ಯ: " + counts.short +
-      " | ಗುರುತಿಸಲಾಗದ ವಿಧ: " + counts.unknown;
+    
+status.innerHTML = "";
+
 
   } catch (error) {
     status.textContent = "ದೋಷ: " + error.message;
