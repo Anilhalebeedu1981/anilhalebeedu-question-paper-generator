@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anilhalebeedu Question Paper Generator</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:20px;color:#1e293b}
+.container{max-width:850px;margin:auto;background:white;padding:24px;border-radius:14px;box-shadow:0 3px 15px #0001}
+h1{text-align:center;color:#155e75}
+label{display:block;font-weight:bold;margin-top:15px}
+select,input,button{width:100%;padding:12px;margin-top:7px;border:1px solid #cbd5e1;border-radius:7px;font-size:16px;box-sizing:border-box}
+button{background:#087e8b;color:white;border:0;font-weight:bold;cursor:pointer;margin-top:20px}
+button:hover{background:#065f67}
+#status{margin-top:15px;color:#0f766e}
+.question{padding:12px;border-bottom:1px solid #ddd;line-height:1.7}
+.answer{color:#166534}
+@media print{.controls,#status,.no-print{display:none}.container{box-shadow:none}body{background:white}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Anilhalebeedu</h1>
+<h2 style="text-align:center">ಪ್ರಶ್ನೆಪತ್ರಿಕೆ ಜನರೇಟರ್</h2>
+
+<div class="controls">
+<label>ತರಗತಿ</label>
+<select id="className">
+<option>7ನೇ ತರಗತಿ</option>
+</select>
+
+<label>ವಿಷಯ</label>
+<select id="subject">
+<option>ವಿಜ್ಞಾನ</option>
+</select>
+
+<label>ಪಾಠ</label>
+<select id="lesson">
+<option>ಅಧ್ಯಾಯ 7: ನಿಸರ್ಗದಲ್ಲಿ ಉಷ್ಣ ವರ್ಗಾವಣೆ</option>
+</select>
+
+<label>ಪ್ರಶ್ನೆಗಳ ವಿಧ</label>
+<select id="types" multiple size="6">
+<option selected>ಬಹು ಆಯ್ಕೆ</option>
+<option selected>ಸರಿ/ತಪ್ಪು</option>
+<option selected>ಖಾಲಿ ಜಾಗ</option>
+<option selected>ಒಂದು ವಾಕ್ಯ</option>
+<option selected>ಎರಡು ವಾಕ್ಯ</option>
+<option selected>ಮೂರು ವಾಕ್ಯ</option>
+<option selected>ನಾಲ್ಕು/ಐದು ವಾಕ್ಯ ಅಥವಾ ಅನ್ವಯ</option>
+</select>
+
+<label>ಒಟ್ಟು ಅಂಕಗಳು</label>
+<input type="number" id="totalMarks" value="20" min="1">
+
+<button onclick="generatePaper()">ಪ್ರಶ್ನೆಪತ್ರಿಕೆ ರಚಿಸಿ</button>
+<button onclick="window.print()">ಪ್ರಿಂಟ್ / PDF ಡೌನ್‌ಲೋಡ್</button>
+</div>
+
+<p id="status">ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...</p>
+<div id="paper"></div>
+<div id="answers"></div>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbxkpS1a7AT4lr0nsbhGOdLa5qzWKr-G4WTXh0g1gTfIQqVsQZEKZmXl3VOqiNryMfIPcA/exec";
+
+let questionBank = [];
+
+async function loadQuestions(){
+  try{
+    const response = await fetch(API_URL);
+    const data = await response.json();
+    if(!data.success) throw new Error(data.error);
+    questionBank = data.questions;
+    document.getElementById("status").textContent =
+      "ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್ ಸಂಪರ್ಕ ಯಶಸ್ವಿ. ಒಟ್ಟು " + questionBank.length + " ಪ್ರಶ್ನೆಗಳು ಲಭ್ಯ.";
+  }catch(error){
+    document.getElementById("status").textContent =
+      "ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್ ಸಂಪರ್ಕದಲ್ಲಿ ತೊಂದರೆ: " + error.message;
+  }
+}
+
+function generatePaper(){
+  const selectedTypes = Array.from(document.getElementById("types").selectedOptions).map(x=>x.value);
+  const totalMarks = Number(document.getElementById("totalMarks").value);
+  const paper = document.getElementById("paper");
+  const answers = document.getElementById("answers");
+  paper.innerHTML = "";
+  answers.innerHTML = "";
+
+  if(!questionBank.length){
+    alert("ಪ್ರಶ್ನೆಗಳು ಇನ್ನೂ ಲೋಡ್ ಆಗಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.");
+    return;
+  }
+
+  let pool = questionBank.filter(q=>selectedTypes.includes(q[4]));
+  pool.sort(()=>Math.random()-0.5);
+
+  let chosen = [];
+  let marks = 0;
+
+  for(const q of pool){
+    const m = Number(q[12]) || 1;
+    if(marks + m <= totalMarks){
+      chosen.push(q);
+      marks += m;
+    }
+  }
+
+  if(!chosen.length){
+    alert("ಆಯ್ಕೆ ಮಾಡಿದ ಅಂಕಗಳಿಗೆ ಪ್ರಶ್ನೆಗಳು ಲಭ್ಯವಿಲ್ಲ.");
+    return;
+  }
+
+  paper.innerHTML = "<h2>ಪ್ರಶ್ನೆಪತ್ರಿಕೆ</h2><p>ತರಗತಿ: 7ನೇ ತರಗತಿ | ವಿಷಯ: ವಿಜ್ಞಾನ</p><p>ಒಟ್ಟು ಅಂಕಗಳು: "+marks+"</p>";
+
+  chosen.forEach((q,i)=>{
+    let html = "<div class='question'><b>"+(i+1)+". "+q[5]+"</b>";
+    if(q[4]==="ಬಹು ಆಯ್ಕೆ"){
+      html += "<p>A. "+q[6]+"</p><p>B. "+q[7]+"</p><p>C. "+q[8]+"</p><p>D. "+q[9]+"</p>";
+    }
+    html += "<p>ಅಂಕಗಳು: "+q[12]+"</p></div>";
+    paper.innerHTML += html;
+    answers.innerHTML += "<div class='question'><b>"+(i+1)+". ಉತ್ತರ:</b> <span class='answer'>"+(q[11]||q[10]||"")+"</span></div>";
+  });
+
+  answers.innerHTML = "<h2>ಉತ್ತರ ಸೂಚಿ</h2>" + answers.innerHTML;
+}
+loadQuestions();
+</script>
+</body>
+</html>
